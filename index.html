@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1E3A5F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="خطتي">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<title>الخُطّة الذّهبيّة</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;overscroll-behavior:none}
+input{font-family:inherit}
+::-webkit-scrollbar{display:none}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes breatheIn{from{transform:scale(0.8)}to{transform:scale(1.4)}}
+@keyframes breatheOut{from{transform:scale(1.4)}to{transform:scale(0.8)}}
+.fade-in{animation:fadeIn 0.3s ease}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<script type="text/babel">
+const{useState,useEffect,useCallback,useRef}=React;
+
+const STORAGE_KEY="shiro-health-app";
+const TODAY=()=>new Date().toISOString().split("T")[0];
+
+const QUOTES=[
+"التغيير الحقيقي لا يأتي من الحماس المؤقت، بل من الالتزام الهادئ اليومي",
+"جسمك أمانة. عقلك أمانة. روحك أمانة. والعناية بهم واجب",
+"الفشل الوحيد هو أن تتوقف تماماً. أما التعثّر فهو جزء طبيعي من الرحلة",
+"ابدأ بالنوم. فقط النوم. وسترى كيف يتغير كل شيء",
+"لا تحمل همّ بُكرة — التركيز على اللحظة الحالية يُقلل التوتر فعلاً",
+"أنت لست في نقطة الصفر. أنت في نقطة الوعي — وهذا أهم بكثير",
+"المشي ٣٠ دقيقة يومياً يُعادل تأثير بعض الأدوية على المزاج",
+"كُل قليلاً، نَم باكراً، امشِ كثيراً — حكمة الأجداد أثبتها العلم",
+"علاقة واحدة عميقة تصنع فرقاً ضخماً في صحتك وسعادتك",
+"الحمد لله على كل حال — الامتنان يُحسّن النوم ويُعزز المناعة",
+"لا تُحارب العادات السيئة بالإرادة وحدها — استبدلها بنشاط بديل",
+"٢.٥ لتر ماء يومياً — وقود جسمك في مناخ عُمان",
+"الصلاة تجمع الحركة والتأمل والتنفس والامتنان في عبادة واحدة",
+"كسر الحلقة المفرغة يبدأ من نقطة واحدة فقط",
+"سنّك ٢٨ — الوقت المثالي لبناء أساس صحي يحميك لعقود",
+"قف وتحرّك ٥ دقائق كل ساعة — حتى هذا القدر يُحدث فرقاً",
+"الجوال بعيد من الساعة ١٠:٣٠ — هذه الخطوة الواحدة تغيّر كل شيء",
+"التدريج هو السر. لا تنتقل للمرحلة التالية حتى تُثبّت الحالية",
+"١٠ دقائق شمس صباحية = ضبط ساعتك البيولوجية لليوم كامل",
+"أنت في الثامنة والعشرين وقررت أن تتغير. هذا وحده يجعلك مختلفاً",
+"اسأل نفسك قبل كل أكلة: هل أنا جائع فعلاً أم متوتر؟",
+"النوم العميق يُصلح ما أفسده السهر — أعطِ جسمك حقه",
+"بسم الله نبدأ — كل يوم جديد هو فرصة جديدة",
+"تنفس ٤-٧-٨ لمدة ٥ دقائق يومياً يُغيّر حياتك",
+"الإنسان لا يتغير في ليلة وضحاها، لكن يمكنه أن يقرر البدء",
+"اشرب ماء كثير — الجفاف يُضعف التركيز والطاقة والمزاج",
+"العزلة تُعادل تدخين ١٥ سيجارة — تواصل مع شخص واحد اليوم",
+"لا حرمان — فقط انتظام. الجسم يحب الروتين",
+"إذا تراجعت يوماً، ابدأ من جديد بدون جلد ذات",
+"كبار السن الأطول عمراً كانوا ببساطة يتحركون طوال اليوم",
+];
+
+const DEFAULT_TASKS=[
+{time:"٥:٣٠",title:"استيقاظ + ماء دافئ",icon:"💧",cat:"صباح"},
+{time:"٥:٤٠",title:"صلاة الفجر + أذكار",icon:"🤲",cat:"صباح"},
+{time:"٦:٠٠",title:"مشي ١٥ دقيقة في الشمس",icon:"☀️",cat:"صباح"},
+{time:"٦:٣٠",title:"إفطار صحي + مكملات الصباح",icon:"🍳",cat:"صباح"},
+{time:"٧:٠٠",title:"الدوام — تحرّك كل ساعة",icon:"💼",cat:"نهار"},
+{time:"١٢:٠٠",title:"صلاة الظهر + غداء + مكملات",icon:"🥗",cat:"نهار"},
+{time:"١٤:٠٠",title:"قيلولة ٢٠-٣٠ دقيقة",icon:"😴",cat:"نهار"},
+{time:"١٦:٠٠",title:"وقت شخصي / تواصل اجتماعي",icon:"👥",cat:"مساء"},
+{time:"١٨:٠٠",title:"عشاء خفيف + صلاة المغرب",icon:"🍽️",cat:"مساء"},
+{time:"٢٠:٠٠",title:"وقت العائلة / قراءة",icon:"📖",cat:"مساء"},
+{time:"٢٢:٠٠",title:"روتين النوم + تنفس ٤-٧-٨",icon:"🌙",cat:"ليل"},
+{time:"٢٢:٣٠",title:"نوم — الجوال بعيد",icon:"😊",cat:"ليل"},
+];
+
+const SUPPLEMENTS=[
+{name:"CoQ10 + Hawthorn",nameAr:"مساعد الإنزيم + زعرور",time:"صباح",brand:"NOW Foods",reason:"دعم القلب — ضروري مع Propranolol",color:"#F59E0B"},
+{name:"D3 + K2",nameAr:"فيتامين د + ك",time:"صباح",brand:"Thorne",reason:"العظام والمناعة — يؤخذ مع دهون",color:"#F59E0B"},
+{name:"B-Complex",nameAr:"مجموعة فيتامين ب",time:"صباح",brand:"Thorne",reason:"الطاقة والتركيز — لا يؤخذ مساءً",color:"#F59E0B"},
+{name:"Vitamin C",nameAr:"فيتامين ج",time:"ظهر",brand:"Vibrant Health",reason:"مضاد أكسدة + مناعة",color:"#10B981"},
+{name:"TUDCA + NAC",nameAr:"حماية الكبد",time:"ظهر",brand:"—",reason:"حماية الكبد تحت الأدوية",color:"#10B981"},
+{name:"Ashwagandha KSM-66",nameAr:"أشواغاندا",time:"ظهر",brand:"—",reason:"تقليل الكورتيزول والتوتر",color:"#10B981"},
+{name:"Magnesium Glycinate",nameAr:"جليسينات المغنيسيوم",time:"مساء",brand:"NOW Foods",reason:"استرخاء العضلات وجودة النوم",color:"#8B5CF6"},
+{name:"Glycine + Taurine",nameAr:"جلايسين + تاورين",time:"مساء",brand:"—",reason:"تهدئة الجهاز العصبي",color:"#8B5CF6"},
+{name:"L-Theanine",nameAr:"ل-ثيانين",time:"مساء",brand:"Suntheanine",reason:"استرخاء بدون نعاس + دعم النوم",color:"#8B5CF6"},
+];
+
+const PHASES=[
+{num:1,title:"النوم أولاً",weeks:"الأسبوع ١-٢",desc:"ضبط موعد النوم — الجوال بعيد من ١٠:٣٠ — تنفس ٤-٧-٨",icon:"🌙",color:"#8B5CF6"},
+{num:2,title:"الحركة والماء",weeks:"الأسبوع ٣-٤",desc:"مشي ١٥ دقيقة صباحاً — ٢.٥ لتر ماء — تحرك كل ساعة",icon:"🚶",color:"#0EA5E9"},
+{num:3,title:"التغذية والعادات",weeks:"الأسبوع ٥-٦",desc:"٣ وجبات بأوقات ثابتة — تقليل السكر — سؤال الجوع",icon:"🥗",color:"#10B981"},
+{num:4,title:"البناء",weeks:"الأسبوع ٧-٨",desc:"رفع المشي لـ٣٠ دقيقة — تواصل اجتماعي يومي — هوايات",icon:"💪",color:"#F59E0B"},
+];
+
+const MOODS=[
+{emoji:"😊",label:"ممتاز",color:"#10B981"},
+{emoji:"🙂",label:"جيد",color:"#3B82F6"},
+{emoji:"😐",label:"عادي",color:"#F59E0B"},
+{emoji:"😔",label:"منخفض",color:"#EF4444"},
+{emoji:"😤",label:"متوتر",color:"#8B5CF6"},
+];
+
+const HABITS_LIST=[
+{id:"sleep",label:"نوم قبل ١١",icon:"🌙"},
+{id:"walk",label:"مشي صباحي",icon:"🚶"},
+{id:"water",label:"٢.٥ لتر ماء",icon:"💧"},
+{id:"prayer",label:"صلوات بوقتها",icon:"🤲"},
+{id:"breath",label:"تمرين تنفس",icon:"🌬️"},
+{id:"social",label:"تواصل اجتماعي",icon:"👥"},
+{id:"noPhone",label:"جوال بعيد ١٠:٣٠",icon:"📵"},
+{id:"meals",label:"٣ وجبات منتظمة",icon:"🍽️"},
+];
+
+function loadData(){try{const d=localStorage.getItem(STORAGE_KEY);return d?JSON.parse(d):null}catch{return null}}
+function saveData(data){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data))}catch(e){console.error(e)}}
+
+function App(){
+const[page,setPage]=useState("home");
+const[dark,setDark]=useState(false);
+const[loaded,setLoaded]=useState(false);
+const[tasks,setTasks]=useState(DEFAULT_TASKS);
+const[checked,setChecked]=useState({});
+const[water,setWater]=useState(0);
+const[mood,setMood]=useState(null);
+const[gratitude,setGratitude]=useState(["","",""]);
+const[habits,setHabits]=useState({});
+const[history,setHistory]=useState({});
+const[phase,setPhase]=useState(1);
+const[editMode,setEditMode]=useState(false);
+const[editTask,setEditTask]=useState(null);
+const[editForm,setEditForm]=useState({time:"",title:"",icon:""});
+
+const today=TODAY();
+const quoteIndex=Math.abs([...today].reduce((a,c)=>a+c.charCodeAt(0),0))%QUOTES.length;
+
+useEffect(()=>{
+const d=loadData();
+if(d){
+if(d.tasks)setTasks(d.tasks);
+if(d.dark)setDark(d.dark);
+if(d.phase)setPhase(d.phase);
+const h=d.history||{};
+setHistory(h);
+if(h[today]){
+setChecked(h[today].checked||{});
+setWater(h[today].water||0);
+setMood(h[today].mood||null);
+setGratitude(h[today].gratitude||["","",""]);
+setHabits(h[today].habits||{});
+}}
+setLoaded(true);
+},[]);
+
+const persist=useCallback(()=>{
+const h={...history};
+h[today]={checked,water,mood,gratitude,habits};
+setHistory(h);
+saveData({tasks,dark,phase,history:h});
+},[tasks,dark,phase,history,checked,water,mood,gratitude,habits,today]);
+
+useEffect(()=>{if(loaded)persist()},[checked,water,mood,gratitude,habits,dark,phase,tasks,loaded]);
+
+const calcStreak=()=>{
+let s=0;const d=new Date();
+for(let i=0;i<365;i++){
+const key=d.toISOString().split("T")[0];
+const day=history[key];
+if(day&&day.checked){
+const total=tasks.length;
+const done=Object.values(day.checked).filter(Boolean).length;
+if(done>=total*0.5)s++;else if(i>0)break;
+}else if(i>0)break;
+d.setDate(d.getDate()-1);
+}return s;
+};
+
+const streak=calcStreak();
+const progress=tasks.length>0?Math.round((Object.values(checked).filter(Boolean).length/tasks.length)*100):0;
+
+const t=dark
+?{bg:"#0F172A",card:"#1E293B",text:"#E2E8F0",sub:"#94A3B8",border:"#334155",accent:"#3B82F6",navBg:"#1E293B"}
+:{bg:"#F5F7FB",card:"#FFFFFF",text:"#1E293B",sub:"#64748B",border:"#E2E8F0",accent:"#1E3A5F",navBg:"#FFFFFF"};
+
+if(!loaded)return React.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh",background:t.bg}},React.createElement("div",{style:{fontSize:32}},"⏳"));
+
+const EditModal=()=>{
+if(editTask===null)return null;
+const isNew=editTask==="new";
+return React.createElement("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:100,display:"flex",alignItems:"center",justifyContent:"center",padding:20},onClick:()=>setEditTask(null)},
+React.createElement("div",{dir:"rtl",onClick:e=>e.stopPropagation(),style:{background:t.card,borderRadius:20,padding:24,width:"100%",maxWidth:360}},
+React.createElement("h3",{style:{color:t.text,margin:"0 0 16px",fontSize:18,textAlign:"center"}},isNew?"إضافة مهمة":"تعديل المهمة"),
+React.createElement("div",{style:{display:"flex",flexDirection:"column",gap:12}},
+React.createElement("input",{value:editForm.icon,onChange:e=>setEditForm({...editForm,icon:e.target.value}),placeholder:"الأيقونة (emoji)",style:{padding:"10px 14px",borderRadius:10,border:`1px solid ${t.border}`,background:t.bg,color:t.text,fontSize:16,textAlign:"center"}}),
+React.createElement("input",{value:editForm.time,onChange:e=>setEditForm({...editForm,time:e.target.value}),placeholder:"الوقت",style:{padding:"10px 14px",borderRadius:10,border:`1px solid ${t.border}`,background:t.bg,color:t.text,fontSize:15,direction:"rtl"}}),
+React.createElement("input",{value:editForm.title,onChange:e=>setEditForm({...editForm,title:e.target.value}),placeholder:"المهمة",style:{padding:"10px 14px",borderRadius:10,border:`1px solid ${t.border}`,background:t.bg,color:t.text,fontSize:15,direction:"rtl"}})),
+React.createElement("div",{style:{display:"flex",gap:10,marginTop:16}},
+React.createElement("button",{onClick:()=>{if(editForm.title.trim()){if(isNew)setTasks([...tasks,{...editForm,cat:"مخصص"}]);else{const n=[...tasks];n[editTask]={...n[editTask],...editForm};setTasks(n)}}setEditTask(null)},style:{flex:1,padding:"10px",borderRadius:10,background:"#10B981",color:"#fff",border:"none",fontSize:15,fontWeight:700,cursor:"pointer"}},"حفظ"),
+!isNew&&React.createElement("button",{onClick:()=>{setTasks(tasks.filter((_,i)=>i!==editTask));setEditTask(null)},style:{padding:"10px 16px",borderRadius:10,background:"#EF4444",color:"#fff",border:"none",fontSize:15,cursor:"pointer"}},"حذف"),
+React.createElement("button",{onClick:()=>setEditTask(null),style:{padding:"10px 16px",borderRadius:10,background:t.border,color:t.text,border:"none",fontSize:15,cursor:"pointer"}},"إلغاء"))));
+};
+
+// HOME PAGE
+const HomePage=()=>React.createElement("div",{className:"fade-in",style:{display:"flex",flexDirection:"column",gap:14}},
+React.createElement("div",{style:{textAlign:"center",padding:"20px 16px",background:dark?"linear-gradient(135deg,#1E3A5F,#2E4A6F)":"linear-gradient(135deg,#1E3A5F,#2E5A8E)",borderRadius:20,color:"#fff",boxShadow:"0 6px 24px rgba(30,58,95,0.25)"}},
+React.createElement("div",{style:{fontSize:13,opacity:0.7,letterSpacing:2}},"✦ الخُطّة الذّهبيّة ✦"),
+React.createElement("div",{style:{fontSize:14,opacity:0.85,marginTop:8,lineHeight:1.7,padding:"0 10px"}},QUOTES[quoteIndex])),
+
+React.createElement("div",{style:{display:"flex",gap:10}},
+React.createElement("div",{style:{flex:1,background:t.card,borderRadius:16,padding:"14px",textAlign:"center",boxShadow:"0 2px 8px rgba(0,0,0,0.05)"}},
+React.createElement("div",{style:{fontSize:28,fontWeight:800,color:streak>0?"#F59E0B":t.sub}},streak),
+React.createElement("div",{style:{fontSize:12,color:t.sub}},"🔥 أيام متتالية")),
+React.createElement("div",{style:{flex:1,background:t.card,borderRadius:16,padding:"14px",textAlign:"center",boxShadow:"0 2px 8px rgba(0,0,0,0.05)"}},
+React.createElement("div",{style:{fontSize:28,fontWeight:800,color:progress===100?"#10B981":t.accent}},progress+"%"),
+React.createElement("div",{style:{fontSize:12,color:t.sub}},"إنجاز اليوم"))),
+
+React.createElement("div",{style:{background:t.card,borderRadius:16,padding:"14px 16px",boxShadow:"0 2px 8px rgba(0,0,0,0.05)"}},
+React.createElement("div",{style:{display:"flex",justifyContent:"space-between",marginBottom:10}},
+React.createElement("span",{style:{fontSize:14,fontWeight:700,color:"#0EA5E9"}},"💧 الماء"),
+React.createElement("span",{style:{fontSize:13,color:t.sub}},water+"/٨ أكواب")),
+React.createElement("div",{style:{display:"flex",gap:5,justifyContent:"center",flexWrap:"wrap"}},
+Array.from({length:8}).map((_,i)=>React.createElement("div",{key:i,onClick:()=>setWater(i<water?i:i+1),style:{width:34,height:34,borderRadius:9,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16,cursor:"pointer",background:i<water?(dark?"#1E3A5F":"#DBEAFE"):(dark?"#334155":"#F3F4F6"),border:i<water?"2px solid #3B82F6":`2px solid ${t.border}`,transition:"all 0.2s"}},i<water?"💧":"○")))),
+
+React.createElement("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center"}},
+React.createElement("span",{style:{fontSize:15,fontWeight:700,color:t.text}},"📋 جدول اليوم"),
+React.createElement("div",{style:{display:"flex",gap:6}},
+React.createElement("button",{onClick:()=>setEditMode(!editMode),style:{padding:"4px 12px",borderRadius:8,background:editMode?"#EF4444":t.border,color:editMode?"#fff":t.sub,border:"none",fontSize:12,cursor:"pointer"}},editMode?"تم":"تعديل"),
+editMode&&React.createElement("button",{onClick:()=>{setEditForm({time:"",title:"",icon:"⭐"});setEditTask("new")},style:{padding:"4px 12px",borderRadius:8,background:"#10B981",color:"#fff",border:"none",fontSize:12,cursor:"pointer"}},"+ إضافة"))),
+
+...tasks.map((item,i)=>React.createElement("div",{key:i,onClick:()=>editMode?(setEditForm({time:item.time,title:item.title,icon:item.icon}),setEditTask(i)):setChecked({...checked,[i]:!checked[i]}),style:{background:checked[i]?(dark?"#064E3B":"#F0FDF4"):t.card,borderRadius:14,padding:"12px 14px",boxShadow:"0 2px 8px rgba(0,0,0,0.04)",border:checked[i]?"2px solid #86EFAC":"2px solid transparent",cursor:"pointer",transition:"all 0.2s",opacity:checked[i]?0.7:1,display:"flex",alignItems:"center",gap:12}},
+React.createElement("div",{style:{minWidth:44,textAlign:"center"}},
+React.createElement("div",{style:{fontSize:22}},item.icon),
+React.createElement("div",{style:{fontSize:11,color:t.sub,fontFamily:"monospace",direction:"ltr"}},item.time)),
+React.createElement("div",{style:{flex:1,fontSize:14,fontWeight:600,color:checked[i]?t.sub:t.text,textDecoration:checked[i]?"line-through":"none"}},item.title),
+editMode?React.createElement("span",{style:{fontSize:14,color:t.sub}},"✏️"):
+React.createElement("div",{style:{width:26,height:26,borderRadius:8,border:checked[i]?"none":`2px solid ${t.border}`,background:checked[i]?"#10B981":"transparent",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}},
+checked[i]&&React.createElement("span",{style:{color:"#fff",fontSize:14,fontWeight:700}},"✓")))));
+
+// HABITS PAGE
+const HabitsPage=()=>{
+const last7=Array.from({length:7}).map((_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));return d.toISOString().split("T")[0]});
+const dayNames=["أحد","إثن","ثلا","أرب","خمي","جمع","سبت"];
+return React.createElement("div",{className:"fade-in",style:{display:"flex",flexDirection:"column",gap:14}},
+React.createElement("div",{style:{fontSize:18,fontWeight:800,color:t.text,textAlign:"center"}},"📊 متتبع العادات"),
+React.createElement("div",{style:{background:t.card,borderRadius:16,padding:"14px 16px",boxShadow:"0 2px 8px rgba(0,0,0,0.05)"}},
+React.createElement("div",{style:{fontSize:14,fontWeight:700,color:t.text,marginBottom:10}},"كيف مزاجك اليوم؟"),
+React.createElement("div",{style:{display:"flex",gap:8,justifyContent:"center"}},
+MOODS.map(m=>React.createElement("div",{key:m.label,onClick:()=>setMood(m.label),style:{textAlign:"center",cursor:"pointer",padding:"8px 6px",borderRadius:12,background:mood===m.label?(dark?m.color+"33":m.color+"15"):"transparent",border:mood===m.label?`2px solid ${m.color}`:"2px solid transparent",transition:"all 0.2s",minWidth:48}},
+React.createElement("div",{style:{fontSize:24}},m.emoji),
+React.createElement("div",{style:{fontSize:10,color:mood===m.label?m.color:t.sub,marginTop:2}},m.label))))),
+
+React.createElement("div",{style:{background:t.card,borderRadius:16,padding:"14px 16px",boxShadow:"0 2px 8px rgba(0,0,0,0.05)"}},
+React.createElement("div",{style:{fontSize:14,fontWeight:700,color:t.text,marginBottom:10}},"عادات اليوم"),
+React.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}},
+HABITS_LIST.map(h=>React.createElement("div",{key:h.id,onClick:()=>setHabits({...habits,[h.id]:!habits[h.id]}),style:{display:"flex",alignItems:"center",gap:8,padding:"10px 12px",borderRadius:12,background:habits[h.id]?(dark?"#064E3B":"#ECFDF5"):(dark?"#334155":"#F9FAFB"),border:habits[h.id]?"1.5px solid #34D399":`1.5px solid ${t.border}`,cursor:"pointer",transition:"all 0.2s"}},
+React.createElement("span",{style:{fontSize:18}},h.icon),
+React.createElement("span",{style:{fontSize:12,color:habits[h.id]?"#10B981":t.sub,fontWeight:habits[h.id]?700:400}},h.label))))),
+
+React.createElement("div",{style:{background:t.card,borderRadius:16,padding:"14px 16px",boxShadow:"0 2px 8px rgba(0,0,0,0.05)"}},
+React.createElement("div",{style:{fontSize:14,fontWeight:700,color:t.text,marginBottom:10}},"سجل المزاج — آخر ٧ أيام"),
+React.createElement("div",{style:{display:"flex",justifyContent:"space-around"}},
+last7.map(d=>{const m=history[d]?.mood;const mo=MOODS.find(x=>x.label===m);return React.createElement("div",{key:d,style:{textAlign:"center"}},React.createElement("div",{style:{fontSize:20}},mo?mo.emoji:"·"),React.createElement("div",{style:{fontSize:9,color:t.sub}},new Date(d).getDate()))}))));
+};
+
+// BREATHING PAGE
+const BreathingPage=()=>{
+const[active,setActive]=useState(false);
+const[phaseB,setPhaseB]=useState("ready");
+const[count,setCount]=useState(0);
+const[cycles,setCycles]=useState(0);
+const intervalRef=useRef(null);
+const phaseRef=useRef("ready");
+const countRef=useRef(0);
+const cyclesRef=useRef(0);
+
+const phasesB={inhale:{label:"شهيق",dur:4,color:"#3B82F6"},hold:{label:"احبس",dur:7,color:"#F59E0B"},exhale:{label:"زفير",dur:8,color:"#10B981"}};
+
+const startB=()=>{
+setActive(true);phaseRef.current="inhale";countRef.current=4;cyclesRef.current=0;
+setPhaseB("inhale");setCount(4);setCycles(0);
+intervalRef.current=setInterval(()=>{
+countRef.current-=1;setCount(countRef.current);
+if(countRef.current<=0){
+if(phaseRef.current==="inhale"){phaseRef.current="hold";countRef.current=7}
+else if(phaseRef.current==="hold"){phaseRef.current="exhale";countRef.current=8}
+else{cyclesRef.current+=1;setCycles(cyclesRef.current);if(cyclesRef.current>=5){clearInterval(intervalRef.current);setActive(false);phaseRef.current="ready";setPhaseB("ready");return}phaseRef.current="inhale";countRef.current=4}
+setPhaseB(phaseRef.current);setCount(countRef.current)}
+},1000)};
+
+const stopB=()=>{clearInterval(intervalRef.current);setActive(false);setPhaseB("ready")};
+useEffect(()=>()=>clearInterval(intervalRef.current),[]);
+
+const cpd=phasesB[phaseB]||{label:"جاهز",color:t.accent};
+const sc=phaseB==="inhale"?1.35:phaseB==="hold"?1.35:phaseB==="exhale"?0.85:1;
+
+return React.createElement("div",{className:"fade-in",style:{display:"flex",flexDirection:"column",alignItems:"center",gap:20,paddingTop:20}},
+React.createElement("div",{style:{fontSize:18,fontWeight:800,color:t.text}},"🌬️ تمرين التنفس ٤-٧-٨"),
+React.createElement("div",{style:{fontSize:13,color:t.sub,textAlign:"center",maxWidth:280,lineHeight:1.7}},"شهيق ٤ ثوانٍ — احبس ٧ — زفير ٨"),
+
+React.createElement("div",{style:{width:200,height:200,borderRadius:"50%",background:cpd.color+"18",display:"flex",alignItems:"center",justifyContent:"center",transition:"all 1s ease",transform:`scale(${sc})`,border:`4px solid ${cpd.color}40`}},
+React.createElement("div",{style:{textAlign:"center"}},
+active?React.createElement(React.Fragment,null,
+React.createElement("div",{style:{fontSize:48,fontWeight:800,color:cpd.color}},count),
+React.createElement("div",{style:{fontSize:20,fontWeight:700,color:cpd.color,marginTop:4}},cpd.label)):
+React.createElement("div",{style:{fontSize:56}},"🌬️"))),
+
+React.createElement("div",{style:{fontSize:14,color:t.sub}},"الدورة "+(active?cyclesRef.current+1:0)+" من ٥"),
+React.createElement("button",{onClick:active?stopB:startB,style:{padding:"14px 48px",borderRadius:14,background:active?"#EF4444":"#10B981",color:"#fff",border:"none",fontSize:16,fontWeight:700,cursor:"pointer",boxShadow:"0 4px 16px rgba(0,0,0,0.15)"}},active?"إيقاف":"ابدأ التمرين"),
+
+React.createElement("div",{style:{width:"100%",background:t.card,borderRadius:16,padding:"16px",boxShadow:"0 2px 8px rgba(0,0,0,0.05)",marginTop:10}},
+React.createElement("div",{style:{fontSize:15,fontWeight:700,color:t.text,marginBottom:12}},"🤲 سجل الامتنان اليومي"),
+React.createElement("div",{style:{fontSize:12,color:t.sub,marginBottom:12}},"٣ أشياء تحمد الله عليها اليوم:"),
+[0,1,2].map(i=>React.createElement("div",{key:i,style:{display:"flex",alignItems:"center",gap:8,marginBottom:8}},
+React.createElement("span",{style:{fontSize:14,color:"#F59E0B"}},i+1+"."),
+React.createElement("input",{value:gratitude[i],onChange:e=>{const g=[...gratitude];g[i]=e.target.value;setGratitude(g)},placeholder:["الحمد لله على...","أشكر الله على...","نعمة اليوم..."][i],style:{flex:1,padding:"8px 12px",borderRadius:10,border:`1px solid ${t.border}`,background:dark?"#334155":"#FAFBFC",color:t.text,fontSize:13,direction:"rtl",outline:"none"}})))));
+};
+
+// SUPPLEMENTS PAGE
+const SupplementsPage=()=>React.createElement("div",{className:"fade-in",style:{display:"flex",flexDirection:"column",gap:14}},
+React.createElement("div",{style:{fontSize:18,fontWeight:800,color:t.text,textAlign:"center"}},"💊 جدول المكملات"),
+React.createElement("div",{style:{fontSize:12,color:t.sub,textAlign:"center"}},"بحد أقصى ٣ كبسولات لكل فترة"),
+["صباح","ظهر","مساء"].map(time=>React.createElement("div",{key:time},
+React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8,marginBottom:8,padding:"0 4px"}},
+React.createElement("span",{style:{fontSize:18}},time==="صباح"?"🌅":time==="ظهر"?"☀️":"🌙"),
+React.createElement("span",{style:{fontSize:15,fontWeight:700,color:t.text}},time==="صباح"?"الصباح — مع الإفطار":time==="ظهر"?"الظهر — مع الغداء":"المساء — قبل النوم")),
+SUPPLEMENTS.filter(s=>s.time===time).map((s,i)=>React.createElement("div",{key:i,style:{background:t.card,borderRadius:14,padding:"12px 14px",marginBottom:8,boxShadow:"0 2px 8px rgba(0,0,0,0.04)",borderRight:`4px solid ${s.color}`}},
+React.createElement("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"flex-start"}},
+React.createElement("div",null,
+React.createElement("div",{style:{fontSize:14,fontWeight:700,color:t.text}},s.name),
+React.createElement("div",{style:{fontSize:12,color:t.sub}},s.nameAr)),
+React.createElement("div",{style:{fontSize:10,color:t.sub,background:dark?"#334155":"#F3F4F6",padding:"3px 8px",borderRadius:6}},s.brand)),
+React.createElement("div",{style:{fontSize:11,color:s.color,marginTop:6,fontWeight:500}},"↳ "+s.reason))))),
+React.createElement("div",{style:{fontSize:11,color:t.sub,textAlign:"center",fontStyle:"italic",padding:"8px",background:dark?"#334155":"#FEF9E7",borderRadius:10}},"⚕️ استشر طبيبك قبل أي تعديل"));
+
+// PHASES PAGE
+const PhasesPage=()=>React.createElement("div",{className:"fade-in",style:{display:"flex",flexDirection:"column",gap:14}},
+React.createElement("div",{style:{fontSize:18,fontWeight:800,color:t.text,textAlign:"center"}},"🎯 خطة التحوّل — ٨ أسابيع"),
+PHASES.map(p=>React.createElement("div",{key:p.num,onClick:()=>setPhase(p.num),style:{background:t.card,borderRadius:16,padding:"16px",boxShadow:phase===p.num?`0 4px 20px ${p.color}30`:"0 2px 8px rgba(0,0,0,0.04)",border:phase===p.num?`2px solid ${p.color}`:"2px solid transparent",cursor:"pointer",transition:"all 0.3s",opacity:p.num>phase?0.5:1}},
+React.createElement("div",{style:{display:"flex",alignItems:"center",gap:12}},
+React.createElement("div",{style:{width:48,height:48,borderRadius:14,background:p.num<=phase?p.color:(dark?"#334155":"#E5E7EB"),display:"flex",alignItems:"center",justifyContent:"center",fontSize:24}},p.num<phase?"✅":p.num===phase?p.icon:"🔒"),
+React.createElement("div",{style:{flex:1}},
+React.createElement("div",{style:{display:"flex",justifyContent:"space-between"}},
+React.createElement("span",{style:{fontSize:15,fontWeight:700,color:p.num<=phase?p.color:t.sub}},"المرحلة "+p.num+": "+p.title),
+React.createElement("span",{style:{fontSize:11,color:t.sub}},p.weeks)),
+React.createElement("div",{style:{fontSize:12,color:t.sub,marginTop:4,lineHeight:1.6}},p.desc))),
+phase===p.num&&React.createElement("div",{style:{marginTop:10,padding:"8px 12px",background:p.color+"15",borderRadius:10,fontSize:12,color:p.color,fontWeight:600,textAlign:"center"}},"← أنت هنا الآن"))),
+
+React.createElement("div",{style:{background:t.card,borderRadius:16,padding:"14px 16px",boxShadow:"0 2px 8px rgba(0,0,0,0.05)",display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:10}},
+React.createElement("span",{style:{fontSize:14,color:t.text}},dark?"☀️ الوضع النهاري":"🌙 الوضع الليلي"),
+React.createElement("div",{onClick:()=>setDark(!dark),style:{width:50,height:28,borderRadius:14,background:dark?"#3B82F6":"#D1D5DB",cursor:"pointer",position:"relative",transition:"background 0.3s"}},
+React.createElement("div",{style:{width:22,height:22,borderRadius:11,background:"#fff",position:"absolute",top:3,left:dark?25:3,transition:"left 0.3s",boxShadow:"0 1px 3px rgba(0,0,0,0.2)"}}))));
+
+const pages={home:HomePage,habits:HabitsPage,breath:BreathingPage,supps:SupplementsPage,phases:PhasesPage};
+const navItems=[
+{id:"home",icon:"🏠",label:"الرئيسية"},
+{id:"habits",icon:"📊",label:"العادات"},
+{id:"breath",icon:"🌬️",label:"التنفس"},
+{id:"supps",icon:"💊",label:"المكملات"},
+{id:"phases",icon:"🎯",label:"المراحل"},
+];
+const CurrentPage=pages[page];
+
+return React.createElement("div",{dir:"rtl",style:{fontFamily:"'Segoe UI',Tahoma,Arial,sans-serif",background:t.bg,minHeight:"100vh",maxWidth:480,margin:"0 auto",paddingBottom:80}},
+React.createElement("div",{style:{padding:"16px 16px 0"}},React.createElement(CurrentPage)),
+React.createElement(EditModal),
+React.createElement("div",{style:{position:"fixed",bottom:0,left:"50%",transform:"translateX(-50%)",width:"100%",maxWidth:480,background:t.navBg,borderTop:`1px solid ${t.border}`,display:"flex",justifyContent:"space-around",padding:"8px 0 12px",zIndex:50,boxShadow:"0 -2px 10px rgba(0,0,0,0.06)"}},
+navItems.map(n=>React.createElement("div",{key:n.id,onClick:()=>setPage(n.id),style:{textAlign:"center",cursor:"pointer",padding:"4px 8px",transition:"all 0.2s"}},
+React.createElement("div",{style:{fontSize:20,filter:page===n.id?"none":"grayscale(0.6)",transition:"all 0.2s"}},n.icon),
+React.createElement("div",{style:{fontSize:10,color:page===n.id?t.accent:t.sub,fontWeight:page===n.id?700:400,marginTop:2}},n.label)))));
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
+</script>
+<script>
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js')}
+</script>
+</body>
+</html>
